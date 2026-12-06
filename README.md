@@ -2,16 +2,16 @@
 
 A VR mod for the original **Dead Space** (2008, Steam app 17470), played through
 **SteamVR on Linux** (Steam + Proton). You play in first person: you look around
-with your head, aim the gun with your hand, and see Isaac's own hands follow
-your controllers. The game's holograms stay holograms.
+with your head, hold a gun in each hand, grab and throw things, and use stasis and kinesis
+from your palms. Isaac's own arms follow your controllers. The game's holograms stay holograms.
 
-> **Alpha.** It has been played through the start of the game on one PC
-> (AMD GPU, Proton, SteamVR, Valve Index controllers). Expect bugs. It's not
+> **Alpha.** It has been played on one PC (AMD GPU, Proton, SteamVR, Valve
+> Index controllers and the Steam Frame). Expect bugs. It's not
 > affiliated with EA or Motive.
 
 ## Download
 
-Get `ds-vr-0.1.0-alpha-linux.tar.gz` from the
+Get `ds-vr-0.2.0-alpha-linux.tar.gz` from the
 [Releases](https://github.com/Mortygotvr/deadspace-vr/releases) page, extract
 it, and follow the steps below from the extracted folder.
 
@@ -19,7 +19,8 @@ it, and follow the steps below from the extracted folder.
 
 - Dead Space (2008) on Steam, running under Proton.
 - SteamVR, with a headset and two tracked controllers.
-- Windows is **not supported yet** (the mod relies on Proton's DXVK).
+- On Windows, use the separate Windows package (`ds-vr-<version>-windows.zip`,
+  untested so far).
 
 ## Install
 
@@ -50,42 +51,67 @@ To remove the mod: `./uninstall.sh`, and clear the launch option.
 ## Playing
 
 Start SteamVR, then the game. Menus, loading screens and videos show on a
-floating screen; in a level you're in Isaac's head. When a level has loaded,
+floating screen; in a level you're in Isaac's body. When a level has loaded,
 the view centers on you: face the way you want to play.
 
 ### Controls
 
-| Control | Not aiming | Aiming (hold right grip) |
+Each hand is its own: what a button does depends on whether that hand holds
+a gun. The same as a picture: `controls.png` in the package.
+
+| Control | Empty hand | Gun in that hand |
 |---|---|---|
-| Right trigger | Melee | Fire |
-| Right A | Interact / accept | Reload |
+| Left stick | Walk · click: run | |
+| Right stick | Turn ← → · ↑ jump (zero-G) · ↓ heal · click: crouch | |
+| Left A, right A | Accept, interact | Reload |
+| Left B | Locator · held: system menu | Alternate fire |
 | Right B | Stomp | Alternate fire |
-| Left grip | — | Stasis |
-| Left A | Locator | Kinesis |
-| Left stick | Walk | Walk |
-| Left stick click | Run | Run |
-| Right stick left / right | Turn (smooth or snap) | Turn |
-| Left trigger + right stick | Pick a weapon | Pick a weapon |
-| Right stick down | X | X |
-| Left B (short / long) | Inventory / pause | Inventory / pause |
-| Swing your right hand | Melee | — |
-| Right stick up, held 3 s | Recenter the view | |
-| Right stick click, held 1 s | **Settings menu** | |
+| Left trigger | Kinesis from the palm | Fire |
+| Right trigger | Stasis from the palm | Fire |
+| Grips | Grab, throw | Holster / draw |
+| Right stick click, held 1 s | **VR settings menu** | |
 
-Your health and stasis show on a hologram on your left wrist.
+- **Guns** sit in holsters on your body: reach there with a grip to draw
+  one, let go there to put it back. One gun in each hand works.
+- **Grab** crates, items and limbs; open the hand mid-swing to throw. Swing
+  a gun or a held object into a monster to hit it.
+- **Your RIG** is the disk on your left forearm: map, inventory, health,
+  stasis and air. Point at it with the other hand; its grip or trigger
+  presses.
+- **The store** opens as three windows on the RIG (shop, inventory, safe):
+  carry items between them with your grip, then CONFIRM.
 
-### Settings menu
+### System menu
+
+Hold **left B**. It opens on the RIG and the world keeps running: RESUME,
+VR MENU, SAVES (quick saves), RECENTER, QUIT (to the game's menu or to the
+desktop).
+
+### Saving
+
+Save stations work as in the game. Quick save anywhere with **F5** (or SAVES
+› quick save); **F8** loads the last one, or pick one in SAVES.
+
+### VR settings menu
 
 Hold the right stick click for a second. Right stick up/down picks a line,
 left/right changes it, right B closes.
 
-- **Resolution**: sizes in your headset's own shape (VR 75–150% of what
-  SteamVR recommends), or 2560 × 1920. Pick one, then press **right A** to
-  apply it. (Applying is new in this alpha; if it misbehaves, the choice is
-  also used the next time the game starts.)
-- **Turning**: smooth or snap, turn speed, snap angle.
-- **Walk smoothing** and **head bob filter**: how much the view softens
-  Isaac's steps.
+- **Graphics**: resolution (VR 75–150% of what SteamVR recommends; apply
+  with right A), depth stereo and its focus distance, anti-aliasing (FXAA,
+  SMAA), upscaling (AMD FSR 1), frame cap, and the desktop view (the game on
+  your monitor while you play: off if nobody watches).
+- **Comfort**: smooth or snap turning, turn speed, snap angle, walk
+  smoothing, head bob filter, zero-G turning, swapped sticks, holster side,
+  set hips (hands on your hips, A), the asteroid cannon's invert, menu size,
+  throwing guns, the disk's light.
+- **Cheats**: infinite health, stasis or credits, health or air to 1,
+  monster hitboxes.
+- **Spawning**: spawn one of the game's monsters behind you or in front of
+  you, and remove the ones you spawned. A monster can be spawned once it has
+  been met in the game (bosses only in their own level).
+- **Unfinished**: work in progress (foveated rendering, hologram culling,
+  the Avocado of Death).
 
 Settings are kept in `ds-vr.cfg` in the game folder.
 
@@ -95,12 +121,31 @@ Settings are kept in `ds-vr.cfg` in the game folder.
 apply live while the game runs. Note that clicking it takes focus from the
 game, which then pauses.
 
+## Stream overlay (OBS, with Theater Scene)
+
+`obs/deadspace_rig.rhai` shows Isaac's health and stasis on stream, in the
+game's hologram look, with a flash and a number on each hit or heal. It's a
+source for the [Theater Scene](https://github.com/Mortygotvr/Theater-Scene)
+OBS plugin:
+
+1. Copy it into Theater Scene's `filters` folder
+   (`%APPDATA%\obs-studio\plugin_config\theater-scene\filters\` on Windows),
+   then restart OBS once. **⚕ Dead Space RIG** is now in OBS's sources.
+2. The mod sends the game's data to the Theater relay (Theater Reader, port
+   41837) on its own. If OBS runs on another PC, set the relay to accept
+   your network in Theater Reader, then type that PC's IP in
+   `./ds-vr-console` › **Relay address** › **Apply** (applied at once and
+   kept). Or add a line `relay_host <that PC's IP>` to `ds-vr.cfg`.
+
+The same data is also on `ws://127.0.0.1:47601` (JSON messages), for any
+other overlay or tool, and for **haptic vests**: hits with their strength,
+grabs, death, a heartbeat at low health. The messages are described in
+`feed.md`, so anyone can write a program for their own vest.
+
 ## Known issues
 
-- **One image for both eyes** (no stereo depth yet).
-- **Weapons**: the plasma cutter is the one tested; others may sit or aim
-  oddly in your hand.
-- **Saving** only at the game's save stations.
+- Spawning a boss (the HiveMind) outside its level switches the view to flat
+  and crashes the game.
 - The image can feel a bit heavy when the GPU is near its limit (SteamVR
   then drops to a lower frame rate).
 - If the GPU ever crashes while loading at some resolution, go back to
@@ -109,7 +154,6 @@ game, which then pauses.
 ## When something goes wrong
 
 The log is `deadspace_vr.log` in the game folder (earlier runs in `logs/`).
-Clicking the right stick writes a marker in it, handy to point at a moment.
 Please share the log with your bug report.
 
 ## Credits
