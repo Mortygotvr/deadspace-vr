@@ -11,9 +11,9 @@ from your palms. Isaac's own arms follow your controllers. The game's holograms 
 
 ## Download
 
-Get `ds-vr-0.2.0-alpha-linux.tar.gz` from the
-[Releases](https://github.com/Mortygotvr/deadspace-vr/releases) page, extract
-it, and follow the steps below from the extracted folder.
+Get `ds-vr-0.2.1-alpha-x86_64.AppImage` from the
+[Releases](https://github.com/Mortygotvr/deadspace-vr/releases) page and
+follow the steps below.
 
 ## What you need
 
@@ -24,9 +24,16 @@ it, and follow the steps below from the extracted folder.
 
 ## Install
 
+The mod is one file, `ds-vr-<version>-x86_64.AppImage`, with everything it
+needs inside (the extractor's own Python too: nothing else to install).
+
 1. Close the game.
-2. Run `./install.sh` from this folder. It finds the game in your Steam
-   libraries; otherwise give its folder: `./install.sh "/path/to/Dead Space"`.
+2. Make the AppImage executable (Properties › Permissions, or
+   `chmod +x ds-vr-*.AppImage`) and run it (double-click opens it in a
+   terminal). It finds the game in your Steam libraries (otherwise it asks,
+   or give its folder: `./ds-vr-*.AppImage --dir "/path/to/Dead Space"`),
+   copies the mod in, then makes your hands and the holsters' guns from your
+   own game (see below). Run it again to update; it asks.
 3. In Steam, right click Dead Space › Properties › Launch options:
 
    ```
@@ -35,8 +42,8 @@ it, and follow the steps below from the extracted folder.
 
 4. In the game's own options, play **windowed** with **VSync off** (the mod
    paces frames to your headset).
-5. Valve Index controllers: with SteamVR closed, run `./steamvr-binding.sh`
-   once (A/B as buttons, trackpads off, grip at 30%). Other controllers use
+5. Valve Index controllers: with SteamVR closed, run
+   `./ds-vr-*.AppImage --steamvr-binding` once (A/B as buttons, trackpads off, grip at 30%). Other controllers use
    SteamVR's defaults.
 
 Optional, if the view stutters: give SteamVR's compositor the priority it asks
@@ -46,7 +53,10 @@ for (one time, needs your password):
 sudo setcap CAP_SYS_NICE=eip ~/.local/share/Steam/steamapps/common/SteamVR/bin/linux64/vrcompositor-launcher
 ```
 
-To remove the mod: `./uninstall.sh`, and clear the launch option.
+To remove the mod: `./ds-vr-*.AppImage --uninstall`, and clear the launch
+option. `--help` lists every option; `--copy-files <folder>` copies this
+README, the OBS and Theater files, the controls picture and the licences out
+of the AppImage.
 
 ## Playing
 
@@ -57,7 +67,7 @@ the view centers on you: face the way you want to play.
 ### Controls
 
 Each hand is its own: what a button does depends on whether that hand holds
-a gun. The same as a picture: `controls.png` in the package.
+a gun. The same as a picture: `controls.png` (from `--copy-files`).
 
 | Control | Empty hand | Gun in that hand |
 |---|---|---|
@@ -117,13 +127,13 @@ Settings are kept in `ds-vr.cfg` in the game folder.
 
 ### Tuning console (optional)
 
-`./ds-vr-console` is a desktop window with every setting as a slider; changes
+`./ds-vr-*.AppImage --console` is a desktop window with every setting as a slider; changes
 apply live while the game runs. Note that clicking it takes focus from the
 game, which then pauses.
 
 ## Stream overlay (OBS, with Theater Scene)
 
-`obs/deadspace_rig.rhai` shows Isaac's health and stasis on stream, in the
+`obs/deadspace_rig.rhai` (`--copy-files` gets it out of the AppImage) shows Isaac's health and stasis on stream, in the
 game's hologram look, with a flash and a number on each hit or heal. It's a
 source for the [Theater Scene](https://github.com/Mortygotvr/Theater-Scene)
 OBS plugin:
@@ -134,13 +144,27 @@ OBS plugin:
 2. The mod sends the game's data to the Theater relay (Theater Reader, port
    41837) on its own. If OBS runs on another PC, set the relay to accept
    your network in Theater Reader, then type that PC's IP in
-   `./ds-vr-console` › **Relay address** › **Apply** (applied at once and
+   the console › **Relay address** › **Apply** (applied at once and
    kept). Or add a line `relay_host <that PC's IP>` to `ds-vr.cfg`.
 
 The same data is also on `ws://127.0.0.1:47601` (JSON messages), for any
 other overlay or tool, and for **haptic vests**: hits with their strength,
 grabs, death, a heartbeat at low health. The messages are described in
-`feed.md`, so anyone can write a program for their own vest.
+`feed.md` (also from `--copy-files`), so anyone can write a program for their own vest.
+
+## Your hands and the holsters' guns
+
+The mod draws Isaac's own hands and forearms at your controllers, and the
+guns as holograms on the holsters. These are the game's own models, so they
+aren't in this package: they're made from your copy of the game, once, by
+the extractor, inside the AppImage, which runs it when it installs (files
+already there are kept). To make them again:
+
+    ./ds-vr-*.AppImage --extract
+
+`--suit 1` to `--suit 5` or `--suit marine` picks the suit the hands come
+from (2 by default), at the install or with `--extract`. The hands' textures
+are sharpened with Real-ESRGAN (inside the AppImage, needs Vulkan).
 
 ## Known issues
 
@@ -162,3 +186,12 @@ Please share the log with your bug report.
   showed where the game keeps its camera, holograms and more.
 - Valve's OpenVR (`openvr_api.dll`, BSD license, see `LICENSE-openvr`).
 - DXVK, through Proton.
+- SMAA and AMD FidelityFX FSR 1 (see `LICENSE-smaa` and `LICENSE-fsr`).
+- Real-ESRGAN by Xintao Wang and contributors, which sharpens the hands'
+  textures (the realesrgan-x4plus model, BSD 3-Clause; realesrgan-ncnn-vulkan,
+  MIT; built on Tencent's ncnn, BSD 3-Clause; see `LICENSE-realesrgan*` and
+  `LICENSE-ncnn`): <https://github.com/xinntao/Real-ESRGAN>.
+- Python (PSF License, `LICENSE-python`), from python-build-standalone, runs
+  the extractor.
+- The AppImage runtime (MIT; with musl, libfuse LGPL 2.1, squashfuse and
+  zstd: `LICENSE-appimage-runtime`).
