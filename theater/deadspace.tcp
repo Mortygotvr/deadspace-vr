@@ -1,14 +1,17 @@
 // @theater-tcp-module
 // Dead Space VR for the Theater Control Panel: spawns the game's own
-// monsters behind Isaac on command (channel points, chat commands...),
+// monsters on command (channel points, chat commands...), behind Isaac,
+// in front of him or out of a vent, gives Isaac items (ammo, health, air,
+// credits, semiconductors, power nodes),
 // and turns the game's events into triggers. Talks to the mod's game feed
-// (docs/feed.md in the Dead Space VR mod): `spawn` out, the feed's
-// messages in.
+// (docs/feed.md in the Dead Space VR mod): `spawn` and `give` out, the
+// feed's messages in.
 (function() {
     const MODULE_ID = "deadspace_vr";
     const MODULE_NAME = "Dead Space VR";
     const MONSTERS = [
         { value: "slasher", label: "Slasher" },
+        { value: "twitcher", label: "Twitcher" },
         { value: "leaper", label: "Leaper" },
         { value: "lurker", label: "Lurker" },
         { value: "pregnant", label: "Pregnant" },
@@ -16,8 +19,32 @@
         { value: "hunter", label: "Hunter" },
         { value: "infector", label: "Infector" },
         { value: "swarm", label: "Swarm" },
-        { value: "exploder", label: "Exploder" }
+        { value: "exploder", label: "Exploder" },
+        { value: "guardian", label: "Guardian (on the nearest wall)" }
     ];
+    const ITEMS = [
+        { value: "ammo", label: "Ammo" },
+        { value: "health", label: "Health kit" },
+        { value: "air", label: "Air can" },
+        { value: "credits", label: "Credits" },
+        { value: "gold", label: "Gold semiconductor (6,000)" },
+        { value: "ruby", label: "Ruby semiconductor (20,000)" },
+        { value: "diamond", label: "Diamond semiconductor (50,000)" },
+        { value: "node", label: "Power node" }
+    ];
+    const GUNS = [
+        { value: "", label: "The gun he is using" },
+        { value: "plasma", label: "Plasma Cutter" },
+        { value: "line", label: "Line Gun" },
+        { value: "pulse", label: "Pulse Rifle" },
+        { value: "ripper", label: "Ripper" },
+        { value: "flame", label: "Flamethrower" },
+        { value: "contact", label: "Contact Beam" },
+        { value: "force", label: "Force Gun" }
+    ];
+    const MAX_CREDITS = 999999;
+    // The feed's steady data (several times a second): never triggers.
+    const DATA = ["monsters", "hello", "status", "position", "inventory", "weapons", "loot", "creatures", "shop"];
     // The feed refuses more per command.
     const MAX_COUNT = 5;
 
@@ -26,6 +53,7 @@
     let socketState = "Disconnected";
     let health = null;
     let lastSpawn = null;
+    let lastGift = null;
 
     class DeadSpaceClient {
         constructor(url) {
@@ -75,11 +103,19 @@
                         : `[Dead Space] ${m.monster} not spawned: ${m.reason}`, m.type !== "spawned");
                     updateHUD();
                 }
+                if (m.type === "given" || m.type === "give_failed") {
+                    lastGift = m;
+                    logMsg(m.type === "given"
+                        ? `[Dead Space] Given: ${m.name} x${m.count}`
+                        : `[Dead Space] ${m.item} not given: ${m.reason}`, m.type !== "given");
+                    updateHUD();
+                }
                 // Frequent ones aren't triggers.
-                if (m.type === "monsters" || m.type === "hello") return;
+                if (DATA.includes(m.type)) return;
                 const eventData = {
                     eventType: m.type,
-                    monster: m.monster || "",
+                    // (As asked: "slasher vent", "slasher front".)
+                    monster: (m.monster || "").replace(/ (front|behind|vent)$/, ""),
                     intensity: m.intensity || 0
                 };
                 const payload = {
@@ -189,13 +225,36 @@
                     </div>
                 `;
             }
+            if (lastGift) {
+                const ok = lastGift.type === "given";
+                content += `
+                    <div style="font-size: 0.7em; color: #666; text-transform: uppercase; font-weight: bold;">Last item</div>
+                    <div style="font-size: 0.85em; color: ${ok ? '#4caf50' : '#ffb74d'};">
+                        ${escapeHtml(ok ? `${lastGift.name} x${lastGift.count}` : `${lastGift.item}: ${lastGift.reason}`)}
+                    </div>
+                `;
+            }
         }
         hud.innerHTML = content;
     }
 
+    // A number typed in a field (variables and math work), kept in bounds.
+    function numberFrom(text, matches, payload, otherwise, most) {
+        text = String(text ?? "").trim();
+        if (!text) return otherwise;
+        let n;
+        try {
+            n = Number(window.TheaterController.evalMath(text, matches, payload));
+        } catch (e) {
+            n = Number(window.TheaterController.replaceVariables(text, matches, payload));
+        }
+        if (!Number.isFinite(n)) n = otherwise;
+        return Math.max(1, Math.min(most, Math.round(n)));
+    }
+
     window.TheaterController.registerModule(MODULE_ID, {
         name: MODULE_NAME,
-        description: "Spawns Dead Space's own monsters behind Isaac (the VR mod's game feed) and triggers on what happens in the game.",
+        description: "Spawns Dead Space's own monsters behind Isaac, in front of him or out of a vent, gives him items and credits (the VR mod's game feed), and triggers on what happens in the game.",
         configFields: [
             { id: "socket_url", label: "Game feed URL", type: "text", default: "ws://127.0.0.1:47601" }
         ],
@@ -220,23 +279,16 @@
         }
     });
 
-    // Spawn: a monster (1 to 5) behind Isaac (on floor he walked) or in
-    // front of him (a spot in his view with room). The game answers with
+    // Spawn: a monster (1 to 5) behind Isaac (on floor he walked), in
+    // front of him (a spot in his view with room) or out of the nearest
+    // vent (some monsters only: the others answer "Spawn failed"). The game answers with
     // the "Spawned" / "Spawn failed" events (the trigger below).
     window.TheaterController.registerCommand(
         "deadspace_spawn",
         async (inputs, matches, payload) => {
             const monster = String(inputs.monster || "slasher").trim().toLowerCase();
-            let count = 1;
-            const countText = String(inputs.count ?? "1");
-            try {
-                count = Number(window.TheaterController.evalMath(countText, matches, payload));
-            } catch (e) {
-                count = Number(window.TheaterController.replaceVariables(countText, matches, payload));
-            }
-            if (!Number.isFinite(count)) count = 1;
-            count = Math.max(1, Math.min(MAX_COUNT, Math.round(count)));
-            const where = inputs.where === "front" ? "front" : "behind";
+            const count = numberFrom(inputs.count, matches, payload, 1, MAX_COUNT);
+            const where = ["front", "vent"].includes(inputs.where) ? inputs.where : "behind";
             if (!client || !client.send({ type: "spawn", monster: monster, count: count, where: where })) {
                 logMsg(`[Dead Space] Can't spawn ${monster}: the game isn't connected.`, true);
                 return;
@@ -248,7 +300,44 @@
             fields: [
                 { id: "monster", label: "Monster (one the game has met)", type: "select", options: MONSTERS, default: "slasher" },
                 { id: "count", label: "How many (1 to 5; variables and math work, e.g. {1})", type: "text", default: "1" },
-                { id: "where", label: "Where", type: "select", options: [ { value: "behind", label: "Behind Isaac (where he walked)" }, { value: "front", label: "In front of Isaac (a spot in his view with room)" } ], default: "behind" }
+                { id: "where", label: "Where", type: "select", options: [ { value: "behind", label: "Behind Isaac (where he walked)" }, { value: "front", label: "In front of Isaac (a spot in his view with room)" }, { value: "vent", label: "Out of the nearest vent (slasher, twitcher, leaper, lurker, exploder, hunter, infector)" } ], default: "behind" }
+            ]
+        },
+        MODULE_ID
+    );
+
+    // Give: an item on the floor in front of Isaac, or straight in his
+    // inventory. One that can't be given yet (a menu, the store, no room)
+    // waits in the game till it can. Answered with "Item given" / "Give
+    // failed" (the trigger below).
+    window.TheaterController.registerCommand(
+        "deadspace_give",
+        async (inputs, matches, payload) => {
+            const item = String(inputs.item || "ammo").trim().toLowerCase();
+            const command = {
+                type: "give",
+                item: item,
+                count: numberFrom(inputs.count, matches, payload, 1, MAX_COUNT),
+                where: inputs.where === "inventory" ? "inventory" : "front"
+            };
+            if (item === "ammo" && inputs.gun) command.gun = inputs.gun;
+            if (item === "health" || item === "air") command.size = inputs.size || "small";
+            if (item === "credits") command.amount = numberFrom(inputs.amount, matches, payload, 1000, MAX_CREDITS);
+            if (!client || !client.send(command)) {
+                logMsg(`[Dead Space] Can't give ${item}: the game isn't connected.`, true);
+                return;
+            }
+            logMsg(`[Dead Space] Asked for ${command.count} ${command.gun ? command.gun + " " : ""}${item}${command.amount ? " of " + command.amount : ""} (${command.where}).`);
+        },
+        {
+            label: "Dead Space: Give Item",
+            fields: [
+                { id: "item", label: "Item", type: "select", options: ITEMS, default: "ammo" },
+                { id: "gun", label: "Ammo only: for which gun", type: "select", options: GUNS, default: "" },
+                { id: "size", label: "Health and air only: size", type: "select", options: [ { value: "small", label: "Small" }, { value: "medium", label: "Medium (air: double)" }, { value: "large", label: "Large (air: double)" } ], default: "small" },
+                { id: "amount", label: "Credits only: how many (1 to 999999; variables and math work, e.g. {1})", type: "text", default: "1000" },
+                { id: "count", label: "How many packs (1 to 5; variables and math work)", type: "text", default: "1" },
+                { id: "where", label: "Where", type: "select", options: [ { value: "front", label: "On the floor in front of Isaac" }, { value: "inventory", label: "Straight in his inventory" } ], default: "front" }
             ]
         },
         MODULE_ID
@@ -273,6 +362,8 @@
                     options: [
                         { value: "spawned", label: "Monster spawned ({customData.monster}, {customData.detail})" },
                         { value: "spawn_failed", label: "Spawn failed ({customData.monster}, {customData.reason})" },
+                        { value: "given", label: "Item given ({customData.name}, {customData.count})" },
+                        { value: "give_failed", label: "Give failed ({customData.item}, {customData.reason})" },
                         { value: "damage", label: "Isaac hurt ({customData.amount}, {customData.health})" },
                         { value: "heal", label: "Isaac healed" },
                         { value: "grab_start", label: "Grabbed by a monster" },

@@ -11,7 +11,7 @@ from your palms. Isaac's own arms follow your controllers. The game's holograms 
 
 ## Download
 
-Get `ds-vr-0.2.1-alpha-x86_64.AppImage` from the
+Get `ds-vr-0.2.3-alpha-x86_64.AppImage` from the
 [Releases](https://github.com/Mortygotvr/deadspace-vr/releases) page and
 follow the steps below.
 
@@ -19,8 +19,8 @@ follow the steps below.
 
 - Dead Space (2008) on Steam, running under Proton.
 - SteamVR, with a headset and two tracked controllers.
-- On Windows, use the separate Windows package (`ds-vr-<version>-windows.zip`,
-  untested so far).
+- On Windows, use the Windows release instead (`install.exe`, latest for
+  Windows: 0.2.2-alpha); its README is in `ds-vr-<version>-windows.zip`.
 
 ## Install
 
@@ -117,9 +117,10 @@ left/right changes it, right B closes.
   throwing guns, the disk's light.
 - **Cheats**: infinite health, stasis or credits, health or air to 1,
   monster hitboxes.
-- **Spawning**: spawn one of the game's monsters behind you or in front of
-  you, and remove the ones you spawned. A monster can be spawned once it has
-  been met in the game (bosses only in their own level).
+- **Spawning**: spawn one of the game's monsters behind you, in front of
+  you or out of the nearest vent, and remove the ones you spawned. A monster
+  can be spawned once it has been met in the game (bosses only in their own
+  level). The twitcher and the guardian are in the list.
 - **Unfinished**: work in progress (foveated rendering, hologram culling,
   the Avocado of Death).
 
@@ -149,8 +150,12 @@ OBS plugin:
 
 The same data is also on `ws://127.0.0.1:47601` (JSON messages), for any
 other overlay or tool, and for **haptic vests**: hits with their strength,
-grabs, death, a heartbeat at low health. The messages are described in
-`feed.md` (also from `--copy-files`), so anyone can write a program for their own vest.
+grabs (and by which monster), death, a heartbeat at low health, items used.
+It also carries Isaac's position and status, his inventory and safe, his
+weapons, the loot and creatures around him and the store, and it takes
+commands: spawn a monster, give ammo, health, air, credits or treasure.
+The messages are described in `feed.md` (also from `--copy-files`), so anyone
+can write a program for their own vest or stream tool.
 
 ## Your hands and the holsters' guns
 
@@ -170,6 +175,9 @@ are sharpened with Real-ESRGAN (inside the AppImage, needs Vulkan).
 
 - Spawning a boss (the HiveMind) outside its level switches the view to flat
   and crashes the game.
+- A spawned twitcher has its footsteps but not its scream.
+- Loading a quick save (F8, or Continue) puts you at the save's own place in
+  the level, not always exactly where you saved.
 - The image can feel a bit heavy when the GPU is near its limit (SteamVR
   then drops to a lower frame rate).
 - If the GPU ever crashes while loading at some resolution, go back to
